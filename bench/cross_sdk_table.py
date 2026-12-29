@@ -11,6 +11,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from qiskit_pqc_resources.estimator import ResourceEstimate, estimate_ntt_resources
+from qiskit_pqc_resources.keccak import KeccakF
 from qiskit_pqc_resources.params import NTTParams
 
 
@@ -34,33 +35,14 @@ def _gf2m_stub_estimate(m: int) -> ResourceEstimate:
     )
 
 
-def _keccak_stub_estimate() -> ResourceEstimate:
-    """Keccak-f[1600] permutation stub.
-
-    Stub only; exact Chi/Theta depth constants TODO.
-    """
-    toffoli = 24 * 1600
-    return ResourceEstimate.from_gate_counts(
-        primitive="Keccak-f[1600]",
-        algorithm="r=1088,c=512",
-        logical_qubits=1600,
-        toffoli_count=toffoli,
-        t_count=7 * toffoli,
-        t_depth=3 * toffoli,
-        cnot_count=2 * toffoli,
-        ancilla_qubits=0,
-        depth=4 * toffoli,
-        notes="Stub only; exact Chi/Theta depth TODO",
-    )
-
-
 def build_table_markdown() -> str:
     rows: list[ResourceEstimate] = []
     for m in (256, 512, 1024, 4096):
         rows.append(_gf2m_stub_estimate(m))
     rows.append(estimate_ntt_resources(NTTParams.ml_kem()))
+    rows.append(estimate_ntt_resources(NTTParams.ml_kem_fips203(), exact_fips203=True))
     rows.append(estimate_ntt_resources(NTTParams.ml_dsa()))
-    rows.append(_keccak_stub_estimate())
+    rows.append(KeccakF.estimate_resources(width_bits=1600, rounds=24))
 
     lines = [
         "# Symbolic PQC Resource Comparison Table",

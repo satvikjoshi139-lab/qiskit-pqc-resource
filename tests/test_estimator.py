@@ -123,3 +123,43 @@ def test_convenience_function_matches_method(factory: object) -> None:
     assert callable(factory)
     params = factory()
     assert estimate_ntt_resources(params) == QuantumNTT(params).estimate_resources()
+
+
+def test_ml_kem_fips203_exact_butterflies() -> None:
+    params = NTTParams.ml_kem_fips203()
+    est = estimate_ntt_resources(params, exact_fips203=True)
+    assert est.primitive == "QuantumNTT_FIPS203"
+    assert "896 butterflies" in est.notes
+    m = params.q.bit_length()
+    assert est.toffoli_count == 896 * (6 * m * m + 7 * m)
+
+
+def test_ml_kem_fips203_runtime_under_1s() -> None:
+    params = NTTParams.ml_kem_fips203()
+    t0 = time.perf_counter()
+    est = estimate_ntt_resources(params, exact_fips203=True)
+    elapsed = time.perf_counter() - t0
+    assert isinstance(est, ResourceEstimate)
+    assert elapsed < 1.0
+
+
+def test_ml_kem_fips203_values_plausible() -> None:
+    est = estimate_ntt_resources(NTTParams.ml_kem_fips203())
+    assert est.primitive == "QuantumNTT_FIPS203"
+    assert est.logical_qubits == 3125
+    assert est.ancilla_qubits == 53
+    assert est.toffoli_count == 849_408
+    assert est.t_count == 7 * est.toffoli_count
+    assert est.t_depth == 3 * est.toffoli_count
+    assert est.cnot_count > 0
+    assert est.depth > 0
+    assert isinstance(est.nist_maxdepth_ok, bool)
+    assert est.nist_maxdepth_ok is True
+
+
+def test_generic_vs_exact_different() -> None:
+    generic = estimate_ntt_resources(NTTParams.ml_kem())
+    exact = estimate_ntt_resources(NTTParams.ml_kem(), exact_fips203=True)
+    assert exact.primitive == "QuantumNTT_FIPS203"
+    assert generic.primitive == "QuantumNTT"
+    assert exact.toffoli_count < generic.toffoli_count

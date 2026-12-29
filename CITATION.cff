@@ -5,10 +5,11 @@ authors:
     given-names: Satvik
     orcid: "https://orcid.org/0000-0000-0000-0000"  # TODO: replace with real ORCID
 title: "qiskit-pqc-resource: Symbolic resource estimation for post-quantum cryptography primitives"
-version: 0.1.0
+version: 0.2.0
 license: Apache-2.0
 repository-code: "https://github.com/satvikjoshi139-lab/qiskit-pqc-resource"
 doi: "10.5281/zenodo.25756634"
+# TODO: replace v0.1.0 doi above with v0.2.0 Zenodo DOI after release archive is minted
 keywords:
   - qiskit
   - post-quantum-cryptography

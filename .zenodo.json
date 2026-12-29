@@ -6,6 +6,6 @@
   "keywords": ["qiskit", "post-quantum-cryptography", "ml-kem", "ntt", "resource-estimation", "montgomery", "barrett"],
   "related_identifiers": [{"identifier": "https://github.com/satvikjoshi139-lab/qiskit-pqc-resource", "relation": "isSupplementTo", "scheme": "url"}],
   "upload_type": "software",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "doi": "10.5281/zenodo.25756634"
 }
