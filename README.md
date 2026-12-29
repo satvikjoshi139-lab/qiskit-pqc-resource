@@ -1,12 +1,18 @@
 # qiskit-pqc-resource
 
-Symbolic quantum resource estimation and Qiskit circuit adapter for post-quantum cryptography NTT and modular arithmetic (Montgomery/Barrett).
+[![Qiskit Ecosystem](https://img.shields.io/badge/Qiskit%20Ecosystem-pending-lightgrey)](https://github.com/Qiskit/ecosystem/pull/1537)
+[![DOI (concept)](https://zenodo.org/badge/DOI/10.5281/zenodo.25756634.svg)](https://doi.org/10.5281/zenodo.25756634)
+[![DOI (v0.2.0)](https://zenodo.org/badge/DOI/10.5281/zenodo.25762348.svg)](https://doi.org/10.5281/zenodo.25762348)
+[![PyPI](https://img.shields.io/pypi/v/qiskit-pqc-resource.svg?cacheSeconds=60)](https://pypi.org/project/qiskit-pqc-resource/)
+[![License](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
+[![Python](https://img.shields.io/badge/python-3.10%20%7C%203.11%20%7C%203.12-blue)](https://www.python.org/)
+[![Qiskit](https://img.shields.io/badge/qiskit-%E2%89%A52.0-6133BD)](https://qiskit.org/)
 
-<!-- Qiskit Ecosystem badge will be enabled after Ecosystem PR merge -->
-[![Qiskit Ecosystem](https://img.shields.io/badge/Qiskit%20Ecosystem-pending-lightgrey)](https://github.com/qiskit-community/ecosystem)
-[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25756634.svg)](https://doi.org/10.5281/zenodo.25756634)
-[![v0.2.0 DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25762348.svg)](https://doi.org/10.5281/zenodo.25762348)
-[![PyPI](https://img.shields.io/pypi/v/qiskit-pqc-resource.svg)](https://pypi.org/project/qiskit-pqc-resource/)
+**Symbolic fault-tolerant resource estimation and runnable Qiskit circuit adapter for Post-Quantum Cryptography (PQC) Number Theoretic Transform (NTT), Keccak-f, and modular arithmetic primitives.**
+
+Bridges the gap between **paper-level gate counts** (for ML-KEM / ML-DSA / SLH-DSA) and **toy-scale runnable Qiskit circuits** — without compiling millions of gates in memory.
+
+---
 
 ## Install
 
@@ -14,42 +20,150 @@ Symbolic quantum resource estimation and Qiskit circuit adapter for post-quantum
 pip install qiskit-pqc-resource
 ```
 
+Or from source:
+
+```bash
+git clone https://github.com/satvikjoshi139-lab/qiskit-pqc-resource.git
+cd qiskit-pqc-resource
+pip install -e ".[dev]"
+```
+
+Requires Python 3.10–3.12 and `qiskit>=2.0`.
+
+---
+
 ## Quickstart
+
+### 1. Symbolic resource estimation (runs in milliseconds)
 
 ```python
 from qiskit_pqc_resources import NTTParams
 from qiskit_pqc_resources.estimator import QuantumNTT
 
-params = NTTParams.ml_kem()
+params = NTTParams.ml_kem_fips203()
 est = QuantumNTT(params).estimate_resources()
-print(est.logical_qubits, est.t_count, est.t_depth, est.nist_maxdepth_ok)
+
+print(est.logical_qubits, est.toffoli_count, est.t_count, est.t_depth)
+print(est.nist_maxdepth_ok)
 ```
+
+### 2. Exact FIPS 203 ML-KEM NTT estimator
+
+```python
+from qiskit_pqc_resources import NTTParams
+from qiskit_pqc_resources.estimator import estimate_ntt_resources
+
+params = NTTParams.ml_kem_fips203()   # n=256, q=3329, bit_width=12
+est = estimate_ntt_resources(params, exact_fips203=True)
+
+# 7-layer incomplete NTT: 896 butterflies
+# toffoli_count = 849,408 | t_count = 5,945,856 | logical_qubits = 3,125
+print(est)
+```
+
+### 3. Keccak-f[1600] symbolic + toy Keccak-f[25] in Qiskit
+
+```python
+from qiskit_pqc_resources.keccak import KeccakF
+
+k1600 = KeccakF.estimate_resources(width_bits=1600, rounds=24)
+print(k1600.toffoli_count, k1600.logical_qubits)   # 38,400 / 1,610
+
+toy = KeccakF(width_bits=25, rounds=12)
+qc = toy.to_qiskit()                                # real qiskit.QuantumCircuit
+assert toy.verify()
+```
+
+### 4. Toy constant-twiddle Quantum NTT in Qiskit
+
+```python
+from qiskit_pqc_resources import NTTParams
+from qiskit_pqc_resources.ntt import QuantumNTT
+from qiskit_pqc_resources.verifier import verify_ntt_sampled
+
+toy = NTTParams(n=4, q=17, bit_width=4)
+qc = QuantumNTT(toy).to_qiskit()                    # qiskit.QuantumCircuit
+verify_ntt_sampled(toy, n_samples=200)              # matches classical NTT
+```
+
+---
 
 ## What this gives you
 
-- **Symbolic resource estimation** for ML-KEM (FIPS 203) and ML-DSA (FIPS 204) NTT with published gate-level formulas (Jang et al. 2023).
-- **Framework-agnostic core**: pure Python / NumPy modules never import Qiskit.
-- **Real Qiskit adapter (`to_qiskit()`)** building `qiskit.QuantumCircuit` instances for toy-scale parameters (`n=4` or `8`, `q=17`).
-- **Deterministic verification (`verify()`)** via `qiskit.quantum_info.Statevector` checking ancilla uncomputation and classical truth-table equivalence.
+| Capability | v0.1.0 | v0.2.0 |
+| --- | :---: | :---: |
+| Generic ML-KEM / ML-DSA NTT symbolic estimator | ✅ | ✅ |
+| Exact FIPS 203 §4.3 ML-KEM NTT (7 layers, 896 butterflies) | — | ✅ |
+| Keccak-f[1600] symbolic estimator (24 rounds) | — | ✅ |
+| Runnable toy Keccak-f[25] in Qiskit | — | ✅ |
+| Toy constant-twiddle Quantum NTT in Qiskit | ✅ | ✅ |
+| Cuccaro CDKM add/sub gate-level + exhaustive `sim_basis` verify | ✅ | ✅ |
+| Qiskit Statevector verification (20-qubit toy butterfly) | ✅ | ✅ |
+| Deterministic ancilla-uncomputation checker | ✅ | ✅ |
+| Cross-SDK benchmark table (`bench/comparison_table.md`) | ✅ | ✅ |
+| NIST MAXDEPTH compliance flag | ✅ | ✅ |
 
-## Benchmarks
+---
 
-See [`bench/comparison_table.md`](bench/comparison_table.md) (generated by `python bench/cross_sdk_table.py`) for symbolic resource comparisons across ML-KEM/ML-DSA `QuantumNTT`, `GF(2^m)` multiplier stubs, and `Keccak-f[1600]` stubs.
+## Benchmarks (v0.2.0)
+
+Generated by `python bench/cross_sdk_table.py` → see [`bench/comparison_table.md`](bench/comparison_table.md).
+
+| primitive | params | logical_qubits | toffoli_count | t_count | t_depth | nist_maxdepth_ok |
+| --- | --- | ---: | ---: | ---: | ---: | :---: |
+| `QuantumNTT_FIPS203` | `n=256, q=3329` | 3,125 | 849,408 | 5,945,856 | 2,548,224 | True |
+| `QuantumNTT` (generic) | `n=256, q=3329` | 3,125 | 1,622,016 | 11,354,112 | 4,866,048 | True |
+| `QuantumNTT` (ML-DSA) | `n=256, q=8380417` | 5,985 | 5,699,584 | 39,897,088 | 17,098,752 | True |
+| `KeccakF` | `b=1600, r=24` | 1,610 | 38,400 | 268,800 | 115,200 | True |
+
+---
+
+## How it builds on Qiskit
+
+- `to_qiskit()` returns real `qiskit.QuantumCircuit` objects for toy-scale circuits (`qiskit>=2.0`).
+- `verifier.py` runs `qiskit.quantum_info.Statevector` on 20-qubit butterflies to prove ancilla uncomputation and classical equivalence.
+- `tests/test_qiskit_adapter.py` constructs `QuantumCircuit` objects, applies real Qiskit gates, and verifies full measurement outputs.
+- Framework-agnostic core (`params.py`, `classical.py`, `modular.py`, `ntt.py`, `keccak.py`, `estimator.py`) imports only Python stdlib + NumPy; Qiskit is isolated to `qiskit_adapter.py` and `verifier.py`.
+
+---
+
+## Status
+
+- **Version:** v0.2.0 (46/46 tests passing; ruff clean; mypy clean across 9 source files).
+- **Qiskit Ecosystem:** submission PR #1537 — 5/5 automated checks green, in maintainer review.
+- **PyPI:** `qiskit-pqc-resource` — latest 0.2.0.
+- **Zenodo:** concept DOI `10.5281/zenodo.25756634`, v0.2.0 DOI `10.5281/zenodo.25762348`.
+
+---
+
+## Known approximations / limitations
+
+- Symbolic estimator uses generic `m`-bit formulas with conservative sequential `t_depth = 3 * toffoli_count`; exact parallelized T-depth schedules from Jang et al. 2023 are a TODO.
+- FIPS 203 §4.3 incomplete NTT uses the 896-butterfly / 7-layer structure; exact fixed-`R=2^16` Montgomery constants are a TODO.
+- Montgomery and Barrett gate-level decomposition is deferred to v0.3.0 (`estimate()` works now; `build_gate_level()` raises `NotImplementedError`).
+- `rev_mod_add` and `rev_mod_mul` gate-level primitives are deferred to v0.3.0; v0.2.0 ships verified `cdkm_add` / `cdkm_sub` and toy butterfly/NTT/Keccak circuits.
+- `Keccak-f[25]` toy circuit uses 12 rounds (`w=1`); `verify()` checks 3 deterministic 25-bit states against `keccak_f25_classical()`.
+
+---
 
 ## How to cite
 
 ```bibtex
 @software{joshi2026qiskit_pqc_resource,
-  author       = {Joshi, Satvik},
-  title        = {qiskit-pqc-resource: Symbolic resource estimation for post-quantum cryptography primitives},
-  version      = {0.2.0},
-  year         = {2026},
-  license      = {Apache-2.0},
-  url          = {https://github.com/satvikjoshi139-lab/qiskit-pqc-resource},
-  doi          = {10.5281/zenodo.25762348}
+  author    = {Joshi, Satvik},
+  title     = {qiskit-pqc-resource: Symbolic resource estimation and Qiskit adapter for post-quantum cryptography primitives},
+  version   = {0.2.0},
+  year      = {2026},
+  license   = {Apache-2.0},
+  url       = {https://github.com/satvikjoshi139-lab/qiskit-pqc-resource},
+  doi       = {10.5281/zenodo.25762348}
 }
 ```
 
-## Status
+For all versions, cite the concept DOI: `10.5281/zenodo.25756634`.
 
-Alpha, v0.2.0 — Ecosystem status: pending submission (issue #1536, PR #1537).
+---
+
+## License
+
+Apache License 2.0 — see [LICENSE](LICENSE).
