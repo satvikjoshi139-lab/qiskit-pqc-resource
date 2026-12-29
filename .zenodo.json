@@ -1,0 +1,10 @@
+{
+  "title": "qiskit-pqc-resource: Symbolic resource estimation and Qiskit adapter for post-quantum cryptography NTT primitives",
+  "description": "Framework-agnostic symbolic resource estimation and Qiskit circuit adapter for ML-KEM (FIPS 203) and ML-DSA (FIPS 204) Number Theoretic Transform (NTT) and modular arithmetic primitives.",
+  "creators": [{"name": "Joshi, Satvik"}],
+  "license": "Apache-2.0",
+  "keywords": ["qiskit", "post-quantum-cryptography", "ml-kem", "ntt", "resource-estimation", "montgomery", "barrett"],
+  "related_identifiers": [{"identifier": "https://github.com/satvikjoshi139-lab/qiskit-pqc-resource", "relation": "isSupplementTo", "scheme": "url"}],
+  "upload_type": "software",
+  "version": "0.1.0"
+}

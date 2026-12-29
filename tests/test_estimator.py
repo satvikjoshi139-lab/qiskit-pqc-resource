@@ -1,0 +1,125 @@
+"""Tests for symbolic resource estimation (Phase 4)."""
+
+from __future__ import annotations
+
+import time
+
+import pytest
+
+from qiskit_pqc_resources.estimator import (
+    MAGIC_FACTORY_OVERHEAD,
+    NIST_MAXDEPTH,
+    QuantumNTT,
+    ResourceEstimate,
+    estimate_ntt_resources,
+)
+from qiskit_pqc_resources.modular import BarrettReduction, MontgomeryReduction
+from qiskit_pqc_resources.params import NTTParams
+
+
+def test_ml_kem_estimate_runs_under_1s() -> None:
+    params = NTTParams.ml_kem()
+    t0 = time.perf_counter()
+    est = QuantumNTT(params).estimate_resources()
+    elapsed = time.perf_counter() - t0
+    assert isinstance(est, ResourceEstimate)
+    assert elapsed < 1.0
+
+
+def test_ml_kem_estimate_plausible_values() -> None:
+    est = QuantumNTT(NTTParams.ml_kem()).estimate_resources()
+    assert est.primitive == "QuantumNTT"
+    assert est.logical_qubits == 3125
+    assert est.ancilla_qubits == 53
+    assert est.toffoli_count == 1_622_016
+    assert est.t_count == 7 * est.toffoli_count
+    assert est.t_depth == 3 * est.toffoli_count
+    assert est.t_depth >= 3
+    assert isinstance(est.nist_maxdepth_ok, bool)
+    assert est.nist_maxdepth_ok is True
+
+
+def test_ml_dsa_estimate_plausible_values() -> None:
+    est = QuantumNTT(NTTParams.ml_dsa()).estimate_resources()
+    assert est.primitive == "QuantumNTT"
+    assert est.logical_qubits == 5985
+    assert est.ancilla_qubits == 97
+    assert est.toffoli_count == 5_699_584
+    assert est.t_count == 7 * est.toffoli_count
+    assert est.t_depth == 3 * est.toffoli_count
+    assert est.t_depth >= 3
+    assert isinstance(est.nist_maxdepth_ok, bool)
+    assert est.nist_maxdepth_ok is True
+
+
+def test_scaling_with_n() -> None:
+    counts = [
+        estimate_ntt_resources(NTTParams(n=n, q=17, bit_width=4)).toffoli_count
+        for n in (4, 8, 16, 32)
+    ]
+    assert counts == sorted(counts)
+    assert len(set(counts)) == len(counts)
+    m = (17).bit_length()
+    for n, count in zip((4, 8, 16, 32), counts, strict=True):
+        expected = (n // 2) * (n.bit_length() - 1) * (10 * m * m + 12 * m)
+        assert count == expected
+
+
+def test_scaling_with_m() -> None:
+    est_small = estimate_ntt_resources(NTTParams(n=256, q=17, bit_width=4))
+    est_kem = estimate_ntt_resources(NTTParams.ml_kem())
+    assert est_kem.toffoli_count > est_small.toffoli_count
+
+
+def test_nist_maxdepth_boundary() -> None:
+    threshold = NIST_MAXDEPTH // MAGIC_FACTORY_OVERHEAD
+    ok_est = ResourceEstimate.from_gate_counts(
+        primitive="Test",
+        algorithm="boundary",
+        logical_qubits=1,
+        toffoli_count=1,
+        t_count=7,
+        t_depth=threshold - 1,
+        cnot_count=2,
+        ancilla_qubits=0,
+        depth=4,
+    )
+    fail_est = ResourceEstimate.from_gate_counts(
+        primitive="Test",
+        algorithm="boundary",
+        logical_qubits=1,
+        toffoli_count=1,
+        t_count=7,
+        t_depth=threshold + 1,
+        cnot_count=2,
+        ancilla_qubits=0,
+        depth=4,
+    )
+    assert ok_est.nist_maxdepth_ok is True
+    assert fail_est.nist_maxdepth_ok is False
+
+
+def test_ntt_estimate_components_match_montgomery_and_barrett() -> None:
+    params = NTTParams.ml_kem()
+    mont = MontgomeryReduction.estimate(params)
+    barr = BarrettReduction.estimate(params)
+    ntt = QuantumNTT(params).estimate_resources()
+    # The per-butterfly formula in estimator.py uses:
+    #   1 mod add (2m^2+2m) + 1 mod sub (2m^2+2m)
+    #   + 2 Montgomery reductions (2 * mont.toffoli_count)
+    #   + 1 twiddle mul (2m^2+2m)
+    m = params.q.bit_length()
+    assert mont.toffoli_count == 2 * m * m + 3 * m
+    assert ntt.toffoli_count == (params.n // 2) * (params.n.bit_length() - 1) * (
+        10 * m * m + 12 * m
+    )
+    # Barrett is currently unused in the per-butterfly formula (documented TODO)
+    # but confirm it still runs cleanly and returns a valid estimate.
+    assert barr.toffoli_count > 0
+
+
+@pytest.mark.parametrize("factory", [NTTParams.ml_kem, NTTParams.ml_dsa])
+def test_convenience_function_matches_method(factory: object) -> None:
+    assert callable(factory)
+    params = factory()
+    assert estimate_ntt_resources(params) == QuantumNTT(params).estimate_resources()

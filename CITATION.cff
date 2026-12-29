@@ -1,0 +1,19 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below."
+authors:
+  - family-names: Joshi
+    given-names: Satvik
+    orcid: "https://orcid.org/0000-0000-0000-0000"  # TODO: replace with real ORCID
+title: "qiskit-pqc-resource: Symbolic resource estimation for post-quantum cryptography primitives"
+version: 0.1.0
+license: Apache-2.0
+repository-code: "https://github.com/satvikjoshi139-lab/qiskit-pqc-resource"
+# TODO: add doi: 10.5281/zenodo.XXXXXXX after Zenodo upload
+keywords:
+  - qiskit
+  - post-quantum-cryptography
+  - ml-kem
+  - ntt
+  - resource-estimation
+  - montgomery
+  - barrett

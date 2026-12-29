@@ -1,0 +1,72 @@
+[build-system]
+requires = ["setuptools>=68.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "qiskit-pqc-resource"
+version = "0.1.0"
+description = "Framework-agnostic quantum resource estimation and Qiskit adapter for ML-KEM/ML-DSA NTT and modular arithmetic (Montgomery/Barrett)."
+readme = "README.md"
+license = { text = "Apache-2.0" }
+requires-python = ">=3.10"
+authors = [
+    { name = "Satvik Joshi" }
+]
+keywords = [
+    "qiskit",
+    "post-quantum-cryptography",
+    "ml-kem",
+    "ntt",
+    "resource-estimation",
+    "montgomery",
+    "barrett",
+]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Science/Research",
+    "License :: OSI Approved :: Apache Software License",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Security :: Cryptography",
+    "Topic :: Scientific/Engineering :: Physics",
+]
+dependencies = [
+    "qiskit>=2.0",
+    "numpy>=1.24",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=7.0",
+    "ruff>=0.5",
+    "mypy>=1.8",
+]
+docs = [
+    "sphinx>=7.0",
+    "sphinx-rtd-theme",
+]
+
+[project.urls]
+Repository = "https://github.com/satvikjoshi139-lab/qiskit-pqc-resource"
+Documentation = "https://github.com/satvikjoshi139-lab/qiskit-pqc-resource#readme"
+
+[tool.setuptools.packages.find]
+include = ["qiskit_pqc_resources*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-v"
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "N", "UP", "B"]
+
+[tool.mypy]
+python_version = "3.10"
+ignore_missing_imports = true
+warn_unused_ignores = true
