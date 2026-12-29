@@ -8,7 +8,7 @@ title: "qiskit-pqc-resource: Symbolic resource estimation for post-quantum crypt
 version: 0.1.0
 license: Apache-2.0
 repository-code: "https://github.com/satvikjoshi139-lab/qiskit-pqc-resource"
-# TODO: add doi: 10.5281/zenodo.XXXXXXX after Zenodo upload
+doi: "10.5281/zenodo.25756634"
 keywords:
   - qiskit
   - post-quantum-cryptography
