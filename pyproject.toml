@@ -9,9 +9,7 @@ description = "Framework-agnostic quantum resource estimation and Qiskit adapter
 readme = "README.md"
 license = { text = "Apache-2.0" }
 requires-python = ">=3.10"
-authors = [
-    { name = "Satvik Joshi" }
-]
+authors = [{ name = "Satvik Joshi" }]
 keywords = [
     "qiskit",
     "post-quantum-cryptography",
@@ -51,6 +49,10 @@ docs = [
 [project.urls]
 Repository = "https://github.com/satvikjoshi139-lab/qiskit-pqc-resource"
 Documentation = "https://github.com/satvikjoshi139-lab/qiskit-pqc-resource#readme"
+Source = "https://github.com/satvikjoshi139-lab/qiskit-pqc-resource"
+"Bug Tracker" = "https://github.com/satvikjoshi139-lab/qiskit-pqc-resource/issues"
+DOI = "https://doi.org/10.5281/zenodo.25756634"
+"PyPI" = "https://pypi.org/project/qiskit-pqc-resource/"
 
 [tool.setuptools.packages.find]
 include = ["qiskit_pqc_resources*"]

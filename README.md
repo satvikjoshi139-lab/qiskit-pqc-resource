@@ -5,6 +5,7 @@ Symbolic quantum resource estimation and Qiskit circuit adapter for post-quantum
 <!-- Qiskit Ecosystem badge will be enabled after Ecosystem PR merge -->
 [![Qiskit Ecosystem](https://img.shields.io/badge/Qiskit%20Ecosystem-pending-lightgrey)](https://github.com/qiskit-community/ecosystem)
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25756634.svg)](https://doi.org/10.5281/zenodo.25756634)
+[![PyPI](https://img.shields.io/pypi/v/qiskit-pqc-resource.svg)](https://pypi.org/project/qiskit-pqc-resource/)
 
 ## Install
 
