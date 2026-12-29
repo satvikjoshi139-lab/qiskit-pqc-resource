@@ -1,5 +1,7 @@
 # Release Notes — `qiskit-pqc-resource` v0.2.0
 
+Zenodo v0.2.0 DOI: 10.5281/zenodo.25762348 (concept DOI: 10.5281/zenodo.25756634)
+
 Minor feature release adding the exact FIPS 203 §4.3 ML-KEM NTT estimator and
 the Keccak-f / SHA-3 symbolic estimator plus toy reversible `Keccak-f[25]`.
 

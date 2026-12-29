@@ -4,8 +4,11 @@
   "creators": [{"name": "Joshi, Satvik"}],
   "license": "Apache-2.0",
   "keywords": ["qiskit", "post-quantum-cryptography", "ml-kem", "ntt", "resource-estimation", "montgomery", "barrett"],
-  "related_identifiers": [{"identifier": "https://github.com/satvikjoshi139-lab/qiskit-pqc-resource", "relation": "isSupplementTo", "scheme": "url"}],
+  "related_identifiers": [
+    {"identifier": "https://github.com/satvikjoshi139-lab/qiskit-pqc-resource", "relation": "isSupplementTo", "scheme": "url"},
+    {"identifier": "10.5281/zenodo.25756634", "relation": "isVersionOf", "scheme": "doi"}
+  ],
   "upload_type": "software",
   "version": "0.2.0",
-  "doi": "10.5281/zenodo.25756634"
+  "doi": "10.5281/zenodo.25762348"
 }
