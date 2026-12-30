@@ -1,6 +1,6 @@
 # qiskit-pqc-resource
 
-[![Qiskit Ecosystem](https://img.shields.io/badge/Qiskit-Ecosystem-blue)](https://qiskit.github.io/ecosystem)
+[![Qiskit Ecosystem](https://qisk.it/e-f2dd6a5b)](https://qisk.it/e)
 [![DOI (concept)](https://zenodo.org/badge/DOI/10.5281/zenodo.25756634.svg)](https://doi.org/10.5281/zenodo.25756634)
 [![DOI (v0.2.0)](https://zenodo.org/badge/DOI/10.5281/zenodo.25762348.svg)](https://doi.org/10.5281/zenodo.25762348)
 [![PyPI](https://img.shields.io/pypi/v/qiskit-pqc-resource.svg?cacheSeconds=60)](https://pypi.org/project/qiskit-pqc-resource/)
