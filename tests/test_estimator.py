@@ -163,3 +163,35 @@ def test_generic_vs_exact_different() -> None:
     assert exact.primitive == "QuantumNTT_FIPS203"
     assert generic.primitive == "QuantumNTT"
     assert exact.toffoli_count < generic.toffoli_count
+
+
+def test_fips203_montgomery_fixed_R_2_16() -> None:  # noqa: N802
+    params = NTTParams.ml_kem_fips203()
+    est = estimate_ntt_resources(params)
+    assert est.primitive == "QuantumNTT_FIPS203"
+    assert "R=2^16" in est.notes
+    m = params.q.bit_length()
+    assert m == 12
+    assert est.toffoli_count == 896 * (6 * m * m + 7 * m)
+
+
+def test_parallel_t_depth_smaller_than_sequential() -> None:
+    params = NTTParams.ml_kem_fips203()
+    seq = QuantumNTT(params).estimate_resources(parallel_t_depth=False)
+    par = QuantumNTT(params).estimate_resources(parallel_t_depth=True)
+    assert par.t_depth <= seq.t_depth
+    assert par.t_depth < seq.t_depth
+    assert par.t_depth == 7 * 3 * (6 * params.q.bit_length())
+
+
+def test_parallel_t_depth_scales_with_log_n() -> None:
+    depths = [
+        estimate_ntt_resources(NTTParams(n=n, q=17, bit_width=4), parallel_t_depth=True).t_depth
+        for n in (4, 8, 16, 32)
+    ]
+    assert depths == sorted(depths)
+    assert len(set(depths)) == len(depths)
+    m = (17).bit_length()
+    for n, d in zip((4, 8, 16, 32), depths, strict=True):
+        layers = n.bit_length() - 1
+        assert d == layers * 3 * (10 * m)

@@ -3,8 +3,8 @@
 Framework-agnostic core: does not import Qiskit.
 
 Formula constants: modular add/sub/twiddle terms (2m^2+2m each) and
-2x MontgomeryReduction (2m^2+3m each) follow Jang et al. 2023, Appl. Sci.
-13(3), 1637 (generic m-bit upper bounds consistent with Phase 2 CDKM
+2x MontgomeryReduction (2m^2+3m each) follow Song et al. 2023, Appl. Sci.
+13(18), 10373 (generic m-bit upper bounds consistent with Phase 2 CDKM
 add/sub primitives). The 2-Montgomery term in the per-butterfly formula
 matches MontgomeryReduction.estimate(params).toffoli_count * 2.
 """
@@ -75,6 +75,7 @@ def estimate_ntt_resources(
     params: NTTParams,
     *,
     exact_fips203: bool = False,
+    parallel_t_depth: bool = False,
 ) -> ResourceEstimate:
     """Estimate symbolic quantum resources for a radix-2 Cooley-Tukey NTT.
 
@@ -87,43 +88,38 @@ def estimate_ntt_resources(
             * 1 modular add: ``2*m^2 + 2*m = 312``
             * 1 modular sub: ``2*m^2 + 2*m = 312``
             * 1 Montgomery multiply (fixed ``R = 2^16``): ``2*m^2 + 3*m = 324``
-          TODO: Verify exact fixed-R=2^16 table/equation number in Jang et al.
-          2023, Appl. Sci. 13(3), 1637.
+          TODO: Verify exact fixed-R=2^16 table/equation number in Song et al.
+          2023, Appl. Sci. 13(18), 10373.
         - Returns ``ResourceEstimate(primitive="QuantumNTT_FIPS203", ...)``.
 
     Otherwise, uses the generic full radix-2 closed-form model in terms of
     ``n = params.n`` and ``m = params.q.bit_length()`` (``m=12`` for ML-KEM
     ``q=3329``; ``m=23`` for ML-DSA ``q=8380417``).
 
-    Citation:
-        Jang et al. 2023, Appl. Sci. 13(3), 1637.
+    T-depth modes (citations: Amy et al. 2013 / Song et al. 2023):
+        - ``parallel_t_depth=False`` (default, preserves v0.1.0/v0.2.0):
+          conservative sequential upper bound ``3 * toffoli_count``.
+        - ``parallel_t_depth=True``: parallelizes the ``n/2`` independent
+          butterflies per NTT layer and assumes ``O(m)`` ripple T-depth per
+          butterfly:
+            * FIPS 203: ``layers * 3 * (6 * m)`` (``7 * 216 = 1,512`` for ``m=12``)
+            * Generic:  ``layers * 3 * (10 * m)`` (``O(m log n)``)
+          Note: parallel T-depth assumes shared ancillas (3,125 logical qubits
+          for ML-KEM) and is a scheduling-model lower bound; a full space-time
+          model with per-butterfly ancillas for 128 concurrent butterflies
+          would require ``128 * per_butterfly_ancillas`` additional qubits.
+          TODO: Refine parallel layer scheduling constants from exact
+          Song et al. 2023, Appl. Sci. 13(18), 10373 Table 2/3 depths.
 
-    Generic formula breakdown:
-        - ``layers = log2(n)`` (full radix-2 NTT; ``8`` for ``n=256``).
-        - ``total_butterflies = (n // 2) * layers`` (``1024`` for ``n=256``).
-        - Per-butterfly Toffolis (generic ``m``-bit upper bound):
-            * 1 modular add: ``2*m^2 + 2*m``
-            * 1 modular sub: ``2*m^2 + 2*m``
-            * 2 Montgomery reductions: ``2 * (2*m^2 + 3*m) = 4*m^2 + 6*m``
-              (matches ``2 * MontgomeryReduction.estimate(params).toffoli_count``)
-            * 1 twiddle multiply: ``2*m^2 + 2*m``
-            * Total per butterfly: ``10*m^2 + 12*m``
-          TODO: Refine constants from exact Jang et al. 2023 Table 2/3 counts
-          and add optional Barrett-reduction butterfly variant.
-        - ``t_count = 7 * toffoli_count`` (unancilla Toffoli; Amy et al. 2013).
-        - ``t_depth = 3 * toffoli_count`` (conservative sequential upper bound).
-          TODO: Replace sequential ``t_depth`` with parallel layer schedule.
-        - ``cnot_count = 2 * toffoli_count``
-        - ``depth = 4 * toffoli_count``
-        - ``ancilla_qubits = 4 * m + 5`` (shared scratch/flags matching Phase 3 layout).
-        - ``logical_qubits = n * m + ancilla_qubits``
-        - ``nist_maxdepth_ok = (t_depth * MAGIC_FACTORY_OVERHEAD) < 2**64``
+    Citation:
+        G. Song, K. Jang, S. Eum, M. Sim, and H. Seo, Appl. Sci. 13(18), 10373, 2023.
     """
     use_fips203 = exact_fips203 or (params == NTTParams.ml_kem_fips203())
     m = params.q.bit_length()
 
     if use_fips203:
-        total_butterflies = (params.n // 2) * 7
+        layers = 7
+        total_butterflies = (params.n // 2) * layers
         mod_add_toffoli = 2 * m * m + 2 * m
         mod_sub_toffoli = 2 * m * m + 2 * m
         # Fixed R = 2^16 Montgomery multiply placeholder; exact Table 2/3 ref TODO.
@@ -131,7 +127,15 @@ def estimate_ntt_resources(
         per_butterfly_toffoli = mod_add_toffoli + mod_sub_toffoli + mont_mul_toffoli
         toffoli_count = total_butterflies * per_butterfly_toffoli
         t_count = TOFFOLI_T_COUNT * toffoli_count
-        t_depth = TOFFOLI_T_DEPTH * toffoli_count
+        if parallel_t_depth:
+            t_depth = layers * TOFFOLI_T_DEPTH * (6 * m)
+            t_depth_note = (
+                "parallel O(m log n) t_depth "
+                "(shared-ancilla lower bound; excludes concurrent per-bf ancillas)"
+            )
+        else:
+            t_depth = TOFFOLI_T_DEPTH * toffoli_count
+            t_depth_note = "sequential t_depth"
         cnot_count = 2 * toffoli_count
         depth = 4 * toffoli_count
         ancilla_qubits = 4 * m + 5
@@ -148,8 +152,8 @@ def estimate_ntt_resources(
             depth=depth,
             notes=(
                 f"FIPS 203 s4.3 7-layer ({total_butterflies} butterflies, m={m}, R=2^16 TODO); "
-                "unancilla Toffoli=7T/T-depth 3; sequential t_depth. "
-                "Ref: Jang et al. 2023, Appl. Sci. 13(3), 1637."
+                f"unancilla Toffoli=7T/T-depth 3; {t_depth_note}. "
+                "Ref: Song et al. 2023, Appl. Sci. 13(18), 10373."
             ),
         )
 
@@ -166,7 +170,15 @@ def estimate_ntt_resources(
 
     toffoli_count = total_butterflies * per_butterfly_toffoli
     t_count = TOFFOLI_T_COUNT * toffoli_count
-    t_depth = TOFFOLI_T_DEPTH * toffoli_count
+    if parallel_t_depth:
+        t_depth = layers * TOFFOLI_T_DEPTH * (10 * m)
+        t_depth_note = (
+            "parallel O(m log n) t_depth "
+            "(shared-ancilla lower bound; excludes concurrent per-bf ancillas)"
+        )
+    else:
+        t_depth = TOFFOLI_T_DEPTH * toffoli_count
+        t_depth_note = "t_depth is sequential upper bound"
     cnot_count = 2 * toffoli_count
     depth = 4 * toffoli_count
     ancilla_qubits = 4 * m + 5
@@ -185,7 +197,7 @@ def estimate_ntt_resources(
         notes=(
             f"Full radix-2 ({total_butterflies} butterflies, m={m}); "
             "unancilla Toffoli=7T/T-depth 3; "
-            "t_depth is sequential upper bound. Ref: Jang et al. 2023, Appl. Sci. 13(3), 1637."
+            f"{t_depth_note}. Ref: Song et al. 2023, Appl. Sci. 13(18), 10373."
         ),
     )
 

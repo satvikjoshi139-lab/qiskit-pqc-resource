@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "qiskit-pqc-resource"
-version = "0.2.0"
+version = "0.3.0"
 description = "Framework-agnostic quantum resource estimation and Qiskit adapter for ML-KEM/ML-DSA NTT and modular arithmetic (Montgomery/Barrett)."
 readme = "README.md"
 license = { text = "Apache-2.0" }

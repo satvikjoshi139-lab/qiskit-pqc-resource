@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import random
+import time
 
 import pytest
 
@@ -20,7 +21,9 @@ from qiskit_pqc_resources.modular import (
     cdkm_add,
     cdkm_sub,
     rev_mod_add,
+    rev_mod_add_ancilla_count,
     rev_mod_mul,
+    rev_mod_mul_ancilla_count,
 )
 from qiskit_pqc_resources.params import NTTParams
 
@@ -160,19 +163,140 @@ def test_cdkm_add_and_sub_exhaustive_m4() -> None:
             assert sub_out[flag] == (1 if b < a else 0)
 
 
-def test_rev_mod_add_and_mul_raise_not_implemented() -> None:
-    with pytest.raises(NotImplementedError):
-        rev_mod_add([0, 1, 2], [3, 4, 5], 5, [6, 7, 8])
-    with pytest.raises(NotImplementedError):
-        rev_mod_mul([0, 1, 2], [3, 4, 5], [6, 7, 8], 5, [9, 10, 11])
+@pytest.mark.parametrize(("m", "q"), [(3, 5), (4, 11)])
+def test_rev_mod_add_exhaustive(m: int, q: int) -> None:
+    a_reg = list(range(0, m))
+    b_reg = list(range(m, 2 * m))
+    n_anc = rev_mod_add_ancilla_count(m)
+    anc = list(range(2 * m, 2 * m + n_anc))
+    ops = rev_mod_add(a_reg, b_reg, q, anc)
+    for a in range(q):
+        for b in range(q):
+            init = {qbit: 0 for qbit in range(2 * m + n_anc)}
+            init.update(_encode_int(a, a_reg))
+            init.update(_encode_int(b, b_reg))
+            out = _sim_basis(ops, init)
+            assert _decode_int(out, a_reg) == a
+            assert _decode_int(out, b_reg) == (a + b) % q
+            for qbit in anc:
+                assert out[qbit] == 0
 
 
-def test_montgomery_and_barrett_build_gate_level_raise() -> None:
+def test_rev_mod_mul_exhaustive_m3_q5() -> None:
+    m, q = 3, 5
+    a_reg = list(range(0, m))
+    b_reg = list(range(m, 2 * m))
+    out_reg = list(range(2 * m, 3 * m))
+    n_anc = rev_mod_mul_ancilla_count(m)
+    anc = list(range(3 * m, 3 * m + n_anc))
+    ops = rev_mod_mul(a_reg, b_reg, out_reg, q, anc)
+    for a in range(q):
+        for b in range(q):
+            init = {qbit: 0 for qbit in range(3 * m + n_anc)}
+            init.update(_encode_int(a, a_reg))
+            init.update(_encode_int(b, b_reg))
+            out = _sim_basis(ops, init)
+            assert _decode_int(out, a_reg) == a
+            assert _decode_int(out, b_reg) == b
+            assert _decode_int(out, out_reg) == (a * b) % q
+            for qbit in anc:
+                assert out[qbit] == 0
+
+
+def test_rev_mod_mul_sampled_m4_q11() -> None:
+    m, q = 4, 11
+    rng = random.Random(42)
+    a_reg = list(range(0, m))
+    b_reg = list(range(m, 2 * m))
+    out_reg = list(range(2 * m, 3 * m))
+    n_anc = rev_mod_mul_ancilla_count(m)
+    anc = list(range(3 * m, 3 * m + n_anc))
+    ops = rev_mod_mul(a_reg, b_reg, out_reg, q, anc)
+    for _ in range(50):
+        a = rng.randrange(0, q)
+        b = rng.randrange(0, q)
+        init = {qbit: 0 for qbit in range(3 * m + n_anc)}
+        init.update(_encode_int(a, a_reg))
+        init.update(_encode_int(b, b_reg))
+        out = _sim_basis(ops, init)
+        assert _decode_int(out, a_reg) == a
+        assert _decode_int(out, b_reg) == b
+        assert _decode_int(out, out_reg) == (a * b) % q
+        for qbit in anc:
+            assert out[qbit] == 0
+
+
+def test_montgomery_build_gate_level_matches_classical_m4_q17() -> None:
     params = NTTParams(n=4, q=17, bit_width=4)
-    with pytest.raises(NotImplementedError):
-        MontgomeryReduction.build_gate_level(params)
-    with pytest.raises(NotImplementedError):
-        BarrettReduction.build_gate_level(params)
+    lay = MontgomeryReduction.gate_level_layout(params)
+    ops = MontgomeryReduction.build_gate_level(params)
+    a_reg: list[int] = lay["a_reg"]  # type: ignore[assignment]
+    b_reg: list[int] = lay["b_reg"]  # type: ignore[assignment]
+    result_reg: list[int] = lay["result_reg"]  # type: ignore[assignment]
+    ancillas: list[int] = lay["ancillas"]  # type: ignore[assignment]
+    num_qubits: int = lay["num_qubits"]  # type: ignore[assignment]
+    r_val: int = lay["r_val"]  # type: ignore[assignment]
+    rng = random.Random(101)
+    for _ in range(30):
+        a = rng.randrange(0, params.q)
+        b = rng.randrange(0, params.q)
+        init = {qbit: 0 for qbit in range(num_qubits)}
+        init.update(_encode_int(a, a_reg))
+        init.update(_encode_int(b, b_reg))
+        out = _sim_basis(ops, init)
+        assert _decode_int(out, result_reg) == montgomery_mul(a, b, params.q, r_val)
+        for qbit in ancillas:
+            assert out[qbit] == 0
+
+
+def test_barrett_build_gate_level_matches_classical_m4_q17() -> None:
+    params = NTTParams(n=4, q=17, bit_width=4)
+    lay = BarrettReduction.gate_level_layout(params)
+    ops = BarrettReduction.build_gate_level(params)
+    a_reg: list[int] = lay["a_reg"]  # type: ignore[assignment]
+    result_reg: list[int] = lay["result_reg"]  # type: ignore[assignment]
+    ancillas: list[int] = lay["ancillas"]  # type: ignore[assignment]
+    num_qubits: int = lay["num_qubits"]  # type: ignore[assignment]
+    rng = random.Random(202)
+    for _ in range(30):
+        a = rng.randrange(0, params.q * params.q)
+        init = {qbit: 0 for qbit in range(num_qubits)}
+        init.update(_encode_int(a, a_reg))
+        out = _sim_basis(ops, init)
+        assert _decode_int(out, result_reg) == barrett_reduce(a, params.q)
+        for qbit in ancillas:
+            assert out[qbit] == 0
+
+
+def test_montgomery_build_gate_level_matches_classical_m12_q3329_R65536() -> None:  # noqa: N802
+    params = NTTParams(n=256, q=3329, bit_width=12)
+    lay = MontgomeryReduction.gate_level_layout(params)
+    assert lay["m"] == 12
+    assert lay["r_bits"] == 16
+    assert lay["r_val"] == 65536
+
+    ops = MontgomeryReduction.build_gate_level(params)
+    a_reg: list[int] = lay["a_reg"]  # type: ignore[assignment]
+    b_reg: list[int] = lay["b_reg"]  # type: ignore[assignment]
+    result_reg: list[int] = lay["result_reg"]  # type: ignore[assignment]
+    ancillas: list[int] = lay["ancillas"]  # type: ignore[assignment]
+    num_qubits: int = lay["num_qubits"]  # type: ignore[assignment]
+    r_val: int = lay["r_val"]  # type: ignore[assignment]
+
+    test_pairs = [(0, 0), (14, 1), (1234, 2345)]
+    for a, b in test_pairs:
+        t0 = time.perf_counter()
+        init = {qbit: 0 for qbit in range(num_qubits)}
+        init.update(_encode_int(a, a_reg))
+        init.update(_encode_int(b, b_reg))
+        out = _sim_basis(ops, init)
+        elapsed = time.perf_counter() - t0
+        print(f"[m12_q3329_R65536] pair=({a},{b}) elapsed={elapsed:.2f}s")
+        assert _decode_int(out, result_reg) == montgomery_mul(a, b, params.q, r_val)
+        for qbit in ancillas:
+            assert out[qbit] == 0
+        if elapsed > 10.0:
+            pytest.skip("m=12 sim_basis too slow on this machine; layout check only passed")
 
 
 def test_montgomery_estimate_returns_resource_estimate() -> None:

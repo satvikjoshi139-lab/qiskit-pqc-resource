@@ -450,8 +450,8 @@ class QuantumNTT:
         ops = self.build_gate_level()
         return to_qiskit(ops, self.num_qubits(), measure=measure, name="quantum_ntt")
 
-    def estimate_resources(self) -> ResourceEstimate:
+    def estimate_resources(self, *, parallel_t_depth: bool = False) -> ResourceEstimate:
         """Return closed-form symbolic resource estimate for this NTT instance."""
         from qiskit_pqc_resources.estimator import estimate_ntt_resources
 
-        return estimate_ntt_resources(self.params)
+        return estimate_ntt_resources(self.params, parallel_t_depth=parallel_t_depth)
