@@ -4,7 +4,7 @@
 School of Computer Engineering, KIIT Deemed to be University, Bhubaneswar, India  
 B.Tech CSE (expected 2027) · `satvikjoshi139@gmail.com`
 
-*Software artifact submitted to the Qiskit Ecosystem (PR #1537; 5/5 checks green; reviewed by maintainer Luciano Bello, `@1ucian0`; awaiting merge). Zenodo concept DOI: `10.5281/zenodo.25756634`; v0.2.0 DOI: `10.5281/zenodo.25762348`; v0.3.0 DOI: `[TODO after release]`.*
+*Software artifact submitted to the Qiskit Ecosystem (PR #1537; 5/5 checks green; reviewed by maintainer Luciano Bello, `@1ucian0`; awaiting merge). Zenodo concept DOI: `10.5281/zenodo.25756634`; v0.2.0 DOI: `10.5281/zenodo.25762348`; v0.3.0 DOI: `10.5281/zenodo.25860330`.*
 
 ---
 
@@ -116,7 +116,7 @@ We make no claim of new asymptotic bounds or cryptanalytic proofs; our contribut
 
 - **GitHub:** `https://github.com/satvikjoshi139-lab/qiskit-pqc-resource`
 - **PyPI:** `pip install qiskit-pqc-resource` (v0.2.0 live; v0.3.0 local/unreleased)
-- **Zenodo:** Concept DOI `10.5281/zenodo.25756634`; v0.2.0 DOI `10.5281/zenodo.25762348`; v0.3.0 DOI `[TODO after release]`
+- **Zenodo:** Concept DOI `10.5281/zenodo.25756634`; v0.2.0 DOI `10.5281/zenodo.25762348`; v0.3.0 DOI `10.5281/zenodo.25860330`
 - **Qiskit Ecosystem:** PR #1537 (5/5 automated checks green, reviewed by `@1ucian0`, awaiting merge)
 - **License:** Apache License 2.0 (verbatim `LICENSE` at repository root)
 - **Environment:** Python 3.12.3, Qiskit 2.6.3 (`qiskit>=2.0,<3`), Qualtran 0.7.0, `qdk 1.35.0` (`qsharp 1.31.0`), pytest 9.0.2, ruff 0.17.8, mypy 2.5.0
@@ -136,4 +136,4 @@ We make no claim of new asymptotic bounds or cryptanalytic proofs; our contribut
 [11] Google Quantum AI, "Qualtran: Open-source quantum resource estimation library," v0.7.0, https://github.com/quantumlib/Qualtran.  
 [12] Microsoft Quantum, "Azure Quantum Resource Estimator (`qdk`)," v1.35.0, https://github.com/microsoft/qdk.  
 [13] IBM Quantum, "Qiskit: An open-source framework for quantum computing," v2.x, https://github.com/Qiskit/qiskit.  
-[14] S. Joshi, "qiskit-pqc-resource: Symbolic resource estimation for post-quantum cryptography primitives," Zenodo, 2026. doi: 10.5281/zenodo.25756634 (concept), 10.5281/zenodo.25762348 (v0.2.0).
+[14] S. Joshi, "qiskit-pqc-resource: Symbolic resource estimation for post-quantum cryptography primitives," Zenodo, 2026. doi: 10.5281/zenodo.25756634 (concept), 10.5281/zenodo.25762348 (v0.2.0), 10.5281/zenodo.25860330 (v0.3.0).
