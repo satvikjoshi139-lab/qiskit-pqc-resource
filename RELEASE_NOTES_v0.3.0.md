@@ -1,5 +1,7 @@
 # Release Notes — `qiskit-pqc-resource` v0.3.0
 
+Zenodo v0.3.0 DOI: 10.5281/zenodo.25860330 (concept DOI: 10.5281/zenodo.25756634)
+
 Local feature release adding full gate-level modular arithmetic, parallelized
 `O(m log n)` T-depth estimation, and optional cross-SDK benchmark hooks.
 

@@ -31,7 +31,7 @@ FOOTNOTE = (
     "Software artifact submitted to the Qiskit Ecosystem (PR #1537; 5/5 checks green; "
     "reviewed by maintainer Luciano Bello, @1ucian0; awaiting merge). Zenodo concept DOI: "
     "10.5281/zenodo.25756634; v0.2.0 DOI: 10.5281/zenodo.25762348; "
-    "v0.3.0 DOI: [TODO after release]."
+    "v0.3.0 DOI: 10.5281/zenodo.25860330."
 )
 
 ABSTRACT = (
@@ -690,7 +690,7 @@ def build_document() -> Document:
         doc,
         "Zenodo: ",
         "Concept DOI 10.5281/zenodo.25756634; v0.2.0 DOI 10.5281/zenodo.25762348; "
-        "v0.3.0 DOI [TODO after release].",
+        "v0.3.0 DOI 10.5281/zenodo.25860330.",
     )
     _add_bullet(
         doc,
@@ -736,7 +736,7 @@ def build_document() -> Document:
         "v2.x, https://github.com/Qiskit/qiskit.",
         "[14] S. Joshi, \"qiskit-pqc-resource: Symbolic resource estimation for post-quantum "
         "cryptography primitives,\" Zenodo, 2026. doi: 10.5281/zenodo.25756634 (concept), "
-        "10.5281/zenodo.25762348 (v0.2.0).",
+        "10.5281/zenodo.25762348 (v0.2.0), 10.5281/zenodo.25860330 (v0.3.0).",
     ]
     for ref in refs:
         p = doc.add_paragraph()

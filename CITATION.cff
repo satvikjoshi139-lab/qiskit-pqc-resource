@@ -8,9 +8,11 @@ title: "qiskit-pqc-resource: Symbolic resource estimation for post-quantum crypt
 version: 0.3.0
 license: Apache-2.0
 repository-code: "https://github.com/satvikjoshi139-lab/qiskit-pqc-resource"
-doi: "10.5281/zenodo.25762348"
-# TODO: replace v0.2.0 doi above with v0.3.0 Zenodo DOI after release archive is minted
+doi: "10.5281/zenodo.25860330"
 identifiers:
+  - type: doi
+    value: "10.5281/zenodo.25860330"
+    description: "v0.3.0 version DOI"
   - type: doi
     value: "10.5281/zenodo.25762348"
     description: "v0.2.0 version DOI"
